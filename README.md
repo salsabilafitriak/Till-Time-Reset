@@ -11,7 +11,9 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 - [Hardware & Software Requirements](#hardware--software-requirements)
 - [Controls & Board I/O](#controls--board-io)
 - [System Architecture & Verilog Modules](#system-architecture--verilog-modules)
+- [FPGA Implementation & Resource Utilization](#fpga-implementation--resource-utilization)
 - [How to Build & Run (Vivado)](#how-to-build--run-vivado)
+- [Demo Video & Repository](#demo-video--repository)
 - [Team Members](#team-members)
 
 ---
@@ -19,29 +21,30 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 ## Gameplay Overview
 
 1. **Title Screen, Cutscenes & Ending Sequence:**
-   - Uses dedicated artwork ROMs (`art_rom` and `scene_img_rom` with `title_art.mem` and `s1.mem`–`s6.mem`) alongside 170×230 character portraits and an 8×8 bitmap dialogue overlay to display the title screen (`scene_id = 0`) and story scenes between stages (`scene_id = 1` to `5`).
-   - Features interactive story choices between stages controlled via hardware slide switches (`SW[0]`, `SW[1]`, and `SW[2]`).
-   - Concludes with a three-phase ending sequence (`scene_id = 6`) that finishes on a black screen displaying a large **"THE END"** banner.
+   - Uses dedicated artwork ROMs (`art_rom`, `scene_img_rom`, `s1_rom`, and `shy_rom` with `title_art.mem` and `s1.mem`–`s6.mem`) alongside `170×230` character portraits and an `8×8` bitmap dialogue overlay to display the title screen and story cutscenes between stages.
+   - Features interactive story choices between stages controlled using only two switches: `SW[1]` toggles between Choice 1 and Choice 2, and `SW[0]` confirms the selection and advances dialogue.
+   - Concludes with an **11-line betrayal/rejection epilogue** (`s2.mem`) followed by **4 epilogue illustrations** (`s3.mem`–`s6.mem`, 3 seconds each) before finishing on a black screen displaying a large **"THE END"** banner.
 
 2. **Time-Loop Puzzle Stages (`Levels 1–3` on a `20 × 13` Grid):**
-   - Each puzzle round gives the player **60 seconds** (100 game ticks) to reach the goal tile (`G`).
-   - Every movement step is recorded in sequential memory (`mem[0:511]`). When time runs out or `BTNC` is pressed, up to **three past runs (`g0`, `g1`, `g2`)** replay simultaneously as color-shifted ghosts to hold down floor switches (`A`, `B`) and unlock laser gates (`a`, `b`, `c`).
-   - **Stage Progression:**
-     - **Level 1 (Flower):** Introduces Switch `A` and Door `a`.
-     - **Level 2 (Diamond):** Introduces Switch `B` and Door `b`.
-     - **Level 3 (Rescue):** Requires holding both `A` and `B` simultaneously to open dual-switch Door `c`.
+   - Each puzzle round gives the player **60 seconds** (100 game ticks) and **3 stage lives** to reach the goal tile.
+   - **Randomized Map Layouts:** For Levels 1–3, a continuously running 16-bit LFSR hardware randomizer (`rng_lfsr`) selects from **16 verified map variations per level** (48 unique room layouts total) whenever a new game starts, when advancing to the next level, or when restarting the stage with `SW[4]`.
+   - Every movement step is recorded in sequential memory (`mem[0:511]`). When the 60-second timer expires or `BTNC` is pressed, 1 life is consumed and up to **three past runs (`g0`, `g1`, `g2`)** replay simultaneously as blue-shifted ghosts to hold down floor switches (`A`, `B`) and unlock laser gates (`a`, `b`).
+   - **Stage Progression & Laser Gate Rules:**
+     - **Level 1 (Flower):** Features **1 floor switch (`A`)** and **1 laser gate (`a`)**. Holding `A` unlocks `a`.
+     - **Level 2 (Diamond) & Level 3 (Rescue):** Feature **2 floor switches (`A`, `B`)** and **2 laser gates (`a`, `b`)**, where stepping on Switch `B` latches the second laser gate open for the round.
+     - **Instant Game Over Hazard:** Attempting to walk into an active (closed) laser gate triggers `laser_hit` and results in an immediate **Game Over**.
 
 3. **Final Boss Arena:**
-   - After clearing Level 3 and the pre-boss cutscene, the game transitions into an open arena against the Glitch Monster.
-   - The player must dodge incoming hazards while moving within close range (`px` within `bx ± 1`, `py` at `by` or `by + 1`) and toggling `SW[15]` to deliver *"Bold Confession"* strikes until Boss HP reaches zero.
-   - As visual feedback, the boss flashes white **only** when a close-range strike actually connects and reduces Boss HP inside the boss arena—not on every `SW[15]` press.
+   - After clearing Level 3 and the pre-boss confrontation cutscene, the game transitions into an open `20 × 13` arena against the `96×64` **Glitch Monster (67 HP)** and a separate **heart-shaped Boss Attack** hazard.
+   - **Boss AI & Hazards:** The boss uses a 2D flee AI to evade the player horizontally and vertically (moving faster when Boss HP drops below `30`, `25`, and `20`) without dealing contact damage. Meanwhile, the heart-shaped Boss Attack chases the player independently and deducts 1 of the player's **3 lives** on contact.
+   - **Combat & Knockback:** Move within close strike range of the boss center (`|px - (bx + 1)| <= 2` and `|py - by| <= 2`) and toggle `SW[15]` to deliver **"Bold Confession"** strikes (**10 damage per hit**, requiring **7 hits** to defeat). Each successful strike flashes the boss white and knocks the player back **2 tiles**.
 
 ---
 
 ## Hardware & Software Requirements
 
 ### Hardware
-- **FPGA Board:** Digilent Nexys A7-100T (AMD/Xilinx Artix-7 `XC7A100T`)
+- **FPGA Board:** Digilent Nexys A7-100T (AMD/Xilinx Artix-7 `xc7a100tcsg324-1`)
 - **Display:** 60 Hz VGA Monitor (tested on Dell E2014H at `640 × 480`)
 - **Cables:** 15-pin DE-15 VGA Cable & Micro-USB JTAG Programming Cable
 
@@ -57,20 +60,19 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 ### Player Controls
 | Input | Pin / Control | Function |
 | :--- | :--- | :--- |
-| **Directional Buttons** | `BTNU`, `BTND`, `BTNL`, `BTNR` | Move player Up, Down, Left, or Right (1 tile per tick) |
+| **Directional Buttons** | `BTNU`, `BTND`, `BTNL`, `BTNR` | Move player Up, Down, Left, or Right across the `20 × 13` grid / arena |
 | **Center Button** | `BTNC` | End current 60-second puzzle round early and spawn a replay ghost |
-| **Start / Advance Switch** | `SW[0]` | Start/skip title screen and advance standard dialogue lines (masked during choices) |
+| **Start / Advance / Confirm** | `SW[0]` | Start/skip title screen, advance dialogue lines, and confirm dialogue choices |
 | **Choice Toggle Switch** | `SW[1]` | Toggle between Choice 1 and Choice 2 during choice dialogue prompts |
-| **Choice Confirm Switch** | `SW[2]` | Confirm chosen dialogue option and advance to the next line |
-| **Reset Switch** | `SW[4]` | Reset the current puzzle level (clears ghosts) or restart the boss battle |
-| **Slow-Motion Switch** | `SW[7]` | Engage slow-motion mode (changes frames-per-tick divisor `fpt` from `24` to `56`) |
-| **Attack Switch** | `SW[15]` | Deliver a close-range *"Bold Confession"* strike during the boss fight |
+| **Reset Switch** | `SW[4]` | Reset current puzzle level (picks a new random map variation) or restart boss battle |
+| **Slow-Motion Switch** | `SW[7]` | Engage slow-motion mode (changes frames-per-tick divider `fpt` from `24` to `56`) |
+| **Attack Switch** | `SW[15]` | Deliver a close-range *"Bold Confession"* strike during the boss fight (10 dmg/hit) |
 | **System Reset** | `CPU_RESETN` | Active-low global reset back to the Title/Intro screen |
 
 ### On-Board Peripherals
-- **VGA Output (`VGA_R[3:0]`, `VGA_G[3:0]`, `VGA_B[3:0]`, `VGA_HS`, `VGA_VS`):** Drives a 12-bit R-2R resistor-ladder DAC for `640 × 480 @ 60 Hz` video featuring a top HUD status bar and a `20 × 13` playable tile grid.
-- **8-Digit 7-Segment Display (`CA–CG`, `AN[7:0]`):** Displays the live `60` to `00` second round countdown in puzzle stages and remaining Boss HP (`b` + HP value) during the boss fight.
-- **Audio & Microphone (`AUD_PWM`, `MIC_CLK`, `LED[15]`):** Outputs a 16-note looping chiptune melody (faster tempo in boss mode) plus button SFX, and lights `LED[15]` upon detecting ambient sound via the PDM microphone.
+- **VGA Output (`VGA_R[3:0]`, `VGA_G[3:0]`, `VGA_B[3:0]`, `VGA_HS`, `VGA_VS`):** Drives a 12-bit R-2R resistor-ladder DAC for `640 × 480 @ 60 Hz` video featuring a top HUD status bar (`y < 72` px) and a `20 × 13` playable tile grid.
+- **8-Digit 7-Segment Display (`CA–CG`, `AN[7:0]`):** Displays the live `60` to `00` second countdown during puzzle stages, switches automatically to display remaining Boss HP (`67` down to `00`) during the boss fight, and shows `00` on Game Over.
+- **4-Track PWM Audio & Microphone (`AUD_PWM`, `AUD_SD`, `MIC_CLK`, `MIC_DATA`, `LED[15:0]`):** Powered by `bgm_player.v` at `100 MHz` (~97.6 kHz ultrasonic PWM DAC), synthesizing a 4-channel, 64-step chiptune soundtrack across four game phases (**Title/Intro**, **Puzzle**, **Boss Fight with drum pulses**, and **Betrayal Outro**). The PDM microphone illuminates `LED[15]` upon detecting ambient sound, while `LED[14:0]` show live system status flags.
 
 ---
 
@@ -78,30 +80,31 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 
 ```text
 Till-Time-Reset/
-├── sources/
-│   ├── echo_nexys_top.v       # Top-level wrapper: 100->25 MHz clock divider, 10 ms button debouncer, VGA/7-seg/audio I/O
-│   ├── tt_um_vga_example.v    # 640x480 @ 60 Hz VGA sync generator, tick_en divider (fpt), and button edge latching
-│   ├── echo_core.v            # Main game FSM (game_state, scene_id, level), collision logic, and 3-ghost replay memory
-│   ├── boss_core.v            # Final boss patrol movement, hazard logic, and close-range strike detection
-│   ├── echo_level_rom.v       # Combinational ASCII map layouts (20x13) for Levels 1–3 and Boss Arena
-│   ├── echo_level_info.v      # Start, switch, door, and goal coordinates per stage
-│   ├── echo_render.v          # Real-time pixel renderer: draws Title/Story/Outro scenes, Game Over card, top HUD (y < 72),
-│   │                          # and playfield layers back-to-front (Floor/Wall → Goal/Buttons/Lasers/Doors → Enemy Heart → Ghosts → Player → Boss)
-│   ├── text_overlay.v         # 8x8 bitmap font renderer for dialogue boxes and banners
-│   ├── art_rom.v              # Intro cherry-tree background ROM (introfix.mem)
-│   ├── scene_img_rom.v        # Title, story, and ending scene artwork ROM (title_art.mem, s1.mem–s6.mem)
-│   ├── portrait_rom.v         # Heroine expression portraits ROM (170x230 px)
-│   ├── sprite_rom.v           # 4-frame 32x32 player sprite ROM (reused for ghosts via rotated RGB channels)
-│   ├── boss_rom.v             # 96x64 (3x2 tile) Glitch Monster boss sprite ROM
-│   ├── wall_rom.v             # 32x32 wall tile ROM
-│   ├── floor_rom.v            # 32x32 floor tile ROM
-│   ├── goal_rom.v             # Stage goal sprites (Flower, Diamond, Animated Heroine)
-│   ├── hold_laser_rom.v       # Floor button (hold_button_rom) and energy gate (laser_door_rom) ROMs
-│   ├── life_face_rom.v        # 20x20 HUD life/ghost icon ROM
-│   ├── *.mem                  # Hex pixel memory initialization files ($readmemh)
-│   └── nexys_a7.xdc           # Nexys A7-100T pin constraints file
-└── tb_echo_core.v             # Simulation testbench for core game logic
-```
+└── sources/
+    ├── echo_nexys_top.v     # Top-level wrapper: 100->25 MHz clock divider (BUFG), 10 ms debouncer, VGA/7-seg/LED I/O
+    ├── tt_um_vga_example.v  # 640x480 @ 60 Hz VGA sync generator, tick_en divider (fpt), and button edge latching
+    ├── bgm_player.v         # 4-track, 64-step PWM chiptune audio synthesizer (Intro, Puzzle, Boss Fight, Outro)
+    ├── echo_core.v          # Main 7-state FSM, collision logic, LFSR map randomizer, and 3-ghost replay memory
+    ├── boss_core.v          # Boss 2D flee AI, chasing heart hazard, 67 HP hit detection, and 2-tile knockback
+    ├── echo_level_rom.v     # Combinational ASCII map layouts (20x13) for Levels 1–3 (16 variants/level) & Boss Arena
+    ├── echo_level_info.v    # Start, switch, door, and goal coordinates per stage and map variant
+    ├── echo_render.v        # Real-time priority pixel renderer (HUD/UI > Boss > Player > Ghosts > Hazard > Items/Walls > Floor)
+    ├── text_overlay.v       # 8x8 bitmap font renderer for dialogue boxes, choices, and banners
+    ├── art_rom.v            # Intro cherry-tree background ROM (introfix.mem)
+    ├── scene_img_rom.v      # Title, confrontation, and ending scene artwork ROM (title_art.mem, s1.mem–s6.mem)
+    ├── s1_rom.v             # Pre-Level 3 villain confrontation scene ROM
+    ├── portrait_rom.v       # Heroine normal expression portraits ROM (170x230 px)
+    ├── shy_rom.v            # Heroine shy expression portraits ROM (170x230 px)
+    ├── sprite_rom.v         # 4-frame 32x32 player sprite ROM (reused for ghosts via rotated RGB channels)
+    ├── boss_rom.v           # 96x64 (3x2 tile) Glitch Monster boss sprite ROM
+    ├── wall_rom.v           # 32x32 wall tile ROMs (Levels 1–3)
+    ├── floor_rom.v          # 32x32 floor tile ROMs (Levels 1–3)
+    ├── goal_rom.v           # Stage goal sprites (Flower, Diamond, 2-frame Animated Heroine)
+    ├── hold_laser_rom.v     # Floor button (hold_button_rom) and laser gate (laser_door_rom) ROMs
+    ├── life_face_rom.v      # 20x20 HUD life/ghost icon ROM
+    ├── *.mem                # Hex pixel memory initialization files ($readmemh)
+    └── nexys_a7.xdc         # Nexys A7-100T pin constraints file
+
 
 ---
 
