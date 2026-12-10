@@ -1,4 +1,4 @@
-# Till Time Reset — FPGA Time-Loop Puzzle & Action Game
+# Till Time Reset
 
 A hardware-driven 2D game implemented in **Verilog HDL** on the **Digilent Nexys A7-100T (Artix-7)** FPGA board with **640×480 @ 60 Hz VGA** output. *Till Time Reset* combines a visual-novel narrative (inspired by *Saint Spell*) with cooperative time-loop grid puzzles (inspired by *UnLoop VR*) and a real-time final boss battle.
 
@@ -57,9 +57,8 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 | :--- | :--- | :--- |
 | **Directional Buttons** | `BTNU`, `BTND`, `BTNL`, `BTNR` | Move player Up, Down, Left, or Right (1 tile per tick) |
 | **Center Button** | `BTNC` | End current 60-second puzzle round early and spawn a replay ghost |
-| **Start / Advance Switch** | `SW[0]` | Start/skip title screen and advance standard dialogue lines (masked during choices) |
+| **Start / Advance Switch** | `SW[0]` | Start/skip title screen and advance standard dialogue lines (masked during choices), Confirm chosen dialogue option|
 | **Choice Toggle Switch** | `SW[1]` | Toggle between Choice 1 and Choice 2 during choice dialogue prompts |
-| **Choice Confirm Switch** | `SW[2]` | Confirm chosen dialogue option and advance to the next line |
 | **Reset Switch** | `SW[4]` | Reset the current puzzle level (clears ghosts) or restart the boss battle |
 | **Slow-Motion Switch** | `SW[7]` | Engage slow-motion mode (changes frames-per-tick divisor `fpt` from `24` to `56`) |
 | **Attack Switch** | `SW[15]` | Deliver a close-range *"Bold Confession"* strike during the boss fight |
