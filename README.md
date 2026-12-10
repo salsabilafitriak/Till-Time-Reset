@@ -104,15 +104,27 @@ Till-Time-Reset/
     ├── life_face_rom.v      # 20x20 HUD life/ghost icon ROM
     ├── *.mem                # Hex pixel memory initialization files ($readmemh)
     └── nexys_a7.xdc         # Nexys A7-100T pin constraints file
-
+```
 
 ---
 
 ## How to Build & Run (Vivado)
-1. Open **Vivado 2024.2** and create a new RTL project targeting `xc7a100tcsg324-1` (Nexys A7-100T).
-2. Add all Verilog source files (`.v`), memory initialization files (`.mem`), and the constraints file (`.xdc`) to the project.
-3. Set `echo_nexys_top` as the Top Module.
-4. Run **Generate Bitstream**, open **Hardware Manager**, and program the Nexys A7-100T board.
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/salsabilafitriak/Till-Time-Reset.git
+   ```
+2. **Create a Vivado Project:**
+   Open AMD/Xilinx Vivado® 2024.2 and create a new RTL Project.
+   Select the Digilent Nexys A7-100T board (FPGA Part: `xc7a100tcsg324-1`).
+3. **Add Design Sources & Constraints:**
+   Add all `.v` and `.mem` files from `sources/` as Design Sources.
+   Add `nexys_a7.xdc` as the Constraints file.
+   Set `echo_nexys_top` as the Top-Level Module.
+4. **Synthesize, Implement & Program the FPGA:**
+   Click Run Synthesis, followed by Run Implementation, and then Generate Bitstream.
+   Connect the Nexys A7-100T board to your PC via Micro-USB (JTAG) and connect a 60 Hz VGA monitor to the DE-15 VGA port.
+   Open Hardware Manager > Open Target > Auto Connect, then click Program Device using the generated `.bit` file.
 
 ---
 
@@ -120,10 +132,8 @@ Till-Time-Reset/
 
 | Student ID | Name | Role & Contributions |
 | :--- | :--- | :--- |
-| `68070503494` | **Salsabila Fitria Khairizahrah** | **Game Core & Logic:** `echo_core.v`, FSM transitions, movement/laser collision checks, 60-second round timing, and boss attack integration |
-| `68070503437` | **Plaisilinee Chaipimpa** | **Story Intro & Graphics:** Title and prologue screens, dialogue cutscenes, custom pixel-art tiles, and sprites (Player, Ghosts, Boss, HUD) |
-| `68070503468` | **Thae Htape Htar San** | **Top-Level & Rendering Pipeline:** Game-to-display integration, VGA synchronization timing (`tt_um_vga_example.v`), button latching, ending cutscene control, and pixel rendering |
-| `68070503418` | **Thitirath Chamroentaweesup** | **Boss Core & Level Design:** `boss_core.v` (boss flee AI, chasing enemy hazard, hit detection) and puzzle map layouts across levels |
-| `68070503428` | **Teerada Plakkrathok** | **Testing & Submission:** Hardware verification on the Nexys A7-100T board, final project report compilation, and demonstration video recording |
-```[cite: 31]
-
+| 68070503494 | Salsabila Fitria Khairizahrah | Game Core & Logic: `echo_core.v`, FSM transitions, movement/laser collision checks, 60-second round timing, and boss attack integration |
+| 68070503437 | Plaisilinee Chaipimpa | Story Intro & Graphics: Title and prologue screens, dialogue cutscenes, custom pixel-art tiles, and sprites (Player, Ghosts, Boss, HUD) |
+| 68070503468 | Thae Htape Htar San | Top-Level & Rendering Pipeline: Game-to-display integration, VGA synchronization timing (`tt_um_vga_example.v`), button latching, ending cutscene control, and pixel rendering |
+| 68070503418 | Thitirath Chamroentaweesup | Boss Core & Level Design: `boss_core.v` (boss flee AI, chasing enemy hazard, hit detection) and puzzle map layouts across levels |
+| 68070503428 | Teerada Plakkrathok | Testing & Submission: Hardware verification on the Nexys A7-100T board, final project report compilation, and demonstration video recording |
