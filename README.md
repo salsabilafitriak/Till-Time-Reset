@@ -78,33 +78,60 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 
 ## System Architecture & Verilog Modules
 
-```text
 Till-Time-Reset/
-└── sources/
-    ├── echo_nexys_top.v     # Top-level wrapper: 100->25 MHz clock divider (BUFG), 10 ms debouncer, VGA/7-seg/LED I/O
-    ├── tt_um_vga_example.v  # 640x480 @ 60 Hz VGA sync generator, tick_en divider (fpt), and button edge latching
-    ├── bgm_player.v         # 4-track, 64-step PWM chiptune audio synthesizer (Intro, Puzzle, Boss Fight, Outro)
-    ├── echo_core.v          # Main 7-state FSM, collision logic, LFSR map randomizer, and 3-ghost replay memory
-    ├── boss_core.v          # Boss 2D flee AI, chasing heart hazard, 67 HP hit detection, and 2-tile knockback
-    ├── echo_level_rom.v     # Combinational ASCII map layouts (20x13) for Levels 1–3 (16 variants/level) & Boss Arena
-    ├── echo_level_info.v    # Start, switch, door, and goal coordinates per stage and map variant
-    ├── echo_render.v        # Real-time priority pixel renderer (HUD/UI > Boss > Player > Ghosts > Hazard > Items/Walls > Floor)
-    ├── text_overlay.v       # 8x8 bitmap font renderer for dialogue boxes, choices, and banners
-    ├── art_rom.v            # Intro cherry-tree background ROM (introfix.mem)
-    ├── scene_img_rom.v      # Title, confrontation, and ending scene artwork ROM (title_art.mem, s1.mem–s6.mem)
-    ├── s1_rom.v             # Pre-Level 3 villain confrontation scene ROM
-    ├── portrait_rom.v       # Heroine normal expression portraits ROM (170x230 px)
-    ├── shy_rom.v            # Heroine shy expression portraits ROM (170x230 px)
-    ├── sprite_rom.v         # 4-frame 32x32 player sprite ROM (reused for ghosts via rotated RGB channels)
-    ├── boss_rom.v           # 96x64 (3x2 tile) Glitch Monster boss sprite ROM
-    ├── wall_rom.v           # 32x32 wall tile ROMs (Levels 1–3)
-    ├── floor_rom.v          # 32x32 floor tile ROMs (Levels 1–3)
-    ├── goal_rom.v           # Stage goal sprites (Flower, Diamond, 2-frame Animated Heroine)
-    ├── hold_laser_rom.v     # Floor button (hold_button_rom) and laser gate (laser_door_rom) ROMs
-    ├── life_face_rom.v      # 20x20 HUD life/ghost icon ROM
-    ├── *.mem                # Hex pixel memory initialization files ($readmemh)
-    └── nexys_a7.xdc         # Nexys A7-100T pin constraints file
-```
+├── Sources/
+│   ├── Verilog/
+│   │   ├── echo_nexys_top.v      # Top-level board wrapper: 100->25 MHz clock (BUFG), 10 ms debouncer, 3-lives, 7-seg, VGA, audio & PDM mic
+│   │   ├── tt_um_vga_example.v   # 640x480 @ 60 Hz VGA sync, tick_en divider (normal/slow-mo), input latching & outro slideshow FSM
+│   │   ├── bgm_player.v          # 4-channel, 64-step ultrasonic PWM chiptune synthesizer (Intro, Puzzle, Boss Battle, Outro)
+│   │   ├── echo_core.v           # Main game FSM, pure-hold switch/laser collision, 16-bit LFSR map randomizer & 3-ghost replay (mem[0:511])
+│   │   ├── boss_core.v           # Real-time 2D boss flee AI, chasing heart hazard, 67-HP close-range hit-flash & 2-tile knockback
+│   │   ├── echo_level_rom.v      # 48 verified 20x13 ASCII map templates (16 randomized maps/level for Levels 1-3 + Level 4 Boss Arena)
+│   │   ├── echo_level_info.v     # Start (S), pure-hold switch (A, B) & goal (G) coordinates for all 48 map variations
+│   │   ├── echo_render.v         # Real-time pixel priority compositor (HUD/UI > Boss > Player > Ghosts > Heart Hazard > Items/Walls > Floor)
+│   │   ├── text_overlay.v        # Scalable 8x8 ASCII bitmap font engine (SCALE 1..8 for left-aligned dialogue, choices, Game Over & THE END)
+│   │   ├── art_rom.v             # Intro & story cherry-tree background ROM (intro_art.mem, 320x240 scaled 2x)
+│   │   ├── scene_img_rom.v       # Full-screen 320x240 cutscene artwork ROM (title_art.mem, s1.mem - s6.mem)
+│   │   ├── portrait_rom.v        # Heroine facial expression ROM (170x230 px: face1_art - face3_art & blushing shy1 - shy2)
+│   │   ├── sprite_rom.v          # 4-frame 32x32 player walk sprite ROM (reused for 3 replay ghosts via blue RGB channel shift)
+│   │   ├── boss_rom.v            # Single 96x64 (3x2 tile) final boss sprite ROM (boss_sprite.mem)
+│   │   ├── goal_rom.v            # Stage goal sprite ROMs (Level 1 Flower, Level 2 Diamond, Level 3 2-frame Animated Heroine)
+│   │   ├── hold_laser_rom.v      # Pure-hold floor switch (hold_button_rom) and laser gate (laser_door_rom) 32x32 ROMs
+│   │   ├── wall_rom.v            # Level-themed 32x32 wall tile ROMs (Levels 1-3 & Boss Arena)
+│   │   ├── floor_rom.v           # Level-themed 32x32 floor tile ROMs (Levels 1-3 & Boss Arena)
+│   │   ├── life_face_rom.v       # 20x20 HUD active/lost life face icon ROM (scaled 2x to 40x40 px)
+│   │   ├── s1_rom.v              # Standalone pre-Level 3 confrontation scene ROM module
+│   │   └── shy_rom.v             # Standalone shy expression ROM module
+│   │
+│   └── memory/
+│       ├── title_art.mem         # Title screen full-screen pixel art (320x240 RGB222)
+│       ├── intro_art.mem         # Pink cherry-tree dialogue background (320x240 RGB222)
+│       ├── s1.mem - s6.mem       # Villain confrontation (s1) & post-boss twist epilogue sequence (s2 - s6)
+│       ├── face1_art.mem         # Heroine normal portrait expression 1
+│       ├── face2_art.mem         # Heroine normal portrait expression 2
+│       ├── face3_art.mem         # Heroine normal portrait expression 3
+│       ├── shy1.mem, shy2.mem    # Heroine blushing/shy portrait expressions (triggered on romantic Choice 2)
+│       ├── player_sprite.mem     # 4-frame 32x32 player & ghost walking animation data
+│       ├── boss_sprite.mem       # 96x64 final boss pixel-art sprite data
+│       ├── life_normal.mem       # Active player life face HUD icon (20x20)
+│       ├── life_lost.mem         # Lost player life face HUD & Game Over icon (20x20)
+│       ├── goal_flower.mem       # Level 1 bouquet goal sprite (32x32)
+│       ├── goal_diamoad.mem      # Level 2 diamond goal sprite (32x32)
+│       ├── goal_girl1.mem        # Level 3 animated heroine goal frame 1 (32x32)
+│       ├── goal_girl2.mem        # Level 3 animated heroine goal frame 2 (32x32)
+│       ├── hold_button.mem       # Floor hold-switch tile sprite (32x32)
+│       ├── laser_door.mem        # Locked energy laser gate sprite (32x32)
+│       ├── wall_art.mem          # Level 1 / default 32x32 wall texture
+│       ├── wall2_32x32.mem       # Level 2 32x32 wall texture
+│       ├── wall3_32x32.mem       # Level 3 32x32 wall texture
+│       ├── floor_art.mem         # Level 1 / default 32x32 floor texture
+│       ├── floor2_32x32.mem      # Level 2 32x32 floor texture
+│       └── floor3_32x32.mem      # Level 3 32x32 floor texture
+│
+├── constraint/
+│   └── nexys_a7.xdc              # Digilent Nexys A7-100T master XDC pin constraints (100 MHz clk, buttons, switches, VGA, 7-seg, audio, mic, LEDs)
+│
+└── README.md                     # Project documentation, controls, and hardware setup guide
 
 ---
 
