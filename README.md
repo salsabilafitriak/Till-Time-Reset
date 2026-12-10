@@ -112,9 +112,6 @@ Till-Time-Reset/
 
 1. **Clone the repository:**
 
-   Visit the project repository:
-   [Till Time Reset - GitHub Repository](https://github.com/salsabilafitriak/Till-Time-Reset)
-
    Clone the repository using Terminal:
 
    ```bash
