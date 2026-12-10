@@ -117,10 +117,15 @@ Till-Time-Reset/
 ---
 
 ## Team Members
-* **Salsabila Fitria Khairizahrah** — Core Game Logic, FSM & Ghost Replay System
-* **Plaisilinee Chaipimpa** — Story Script, Dialogue System & Pixel-Art Assets
-* **Thae Htape Htar San** — Top-Level Hardware Integration & VGA Rendering Pipeline
-* **Thitirath Chamroentaweesup** — Boss Battle Logic & Puzzle Level Design
-* **Teerada Plakkrathok** — Hardware Verification, Documentation & Demo Video
-```[cite: 35]
+
+| Student ID | Name | Role & Contributions |
+| :--- | :--- | :--- |
+| `68070503494` | **Salsabila Fitria Khairizahrah** | **Game Core & Logic:** `echo_core.v`, FSM transitions, movement/laser collision checks, 60-second round timing, and boss attack integration |
+| `68070503437` | **Plaisilinee Chaipimpa** | **Story Intro & Graphics:** Title and prologue screens, dialogue cutscenes, custom pixel-art tiles, and sprites (Player, Ghosts, Boss, HUD) |
+| `68070503468` | **Thae Htape Htar San** | **Top-Level & Rendering Pipeline:** Game-to-display integration, VGA synchronization timing (`tt_um_vga_example.v`), button latching, ending cutscene control, and pixel rendering |
+| `68070503418` | **Thitirath Chamroentaweesup** | **Boss Core & Level Design:** `boss_core.v` (boss flee AI, chasing enemy hazard, hit detection) and puzzle map layouts across levels |
+| `68070503428` | **Teerada Plakkrathok** | **Testing & Submission:** Hardware verification on the Nexys A7-100T board, final project report compilation, and demonstration video recording |
+```[cite: 31]
+
+*(หมายเหตุ: ตรวจสอบให้แน่ใจว่าก่อนหน้าหัวข้อ `## Team Members` ไม่ได้เปิด ```` ``` ```` ค้างไว้ เพื่อให้นำเสนอเป็นตารางสวยงามเหมือนในรูปครับ)*
 
