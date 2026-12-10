@@ -108,11 +108,13 @@ Till-Time-Reset/
 
 ---
 
+---
+
 ## How to Build & Run (Vivado)
-1. Open **Vivado 2024.2** and create a new RTL project targeting `xc7a100tcsg324-1` (Nexys A7-100T).
-2. Add all Verilog source files (`.v`), memory initialization files (`.mem`), and the constraints file (`.xdc`) to the project.
-3. Set `echo_nexys_top` as the Top Module.
-4. Run **Generate Bitstream**, open **Hardware Manager**, and program the Nexys A7-100T board.
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/salsabilafitriak/Till-Time-Reset.git](https://github.com/salsabilafitriak/Till-Time-Reset.git)
 
 ---
 
