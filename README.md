@@ -127,5 +127,3 @@ Till-Time-Reset/
 | `68070503428` | **Teerada Plakkrathok** | **Testing & Submission:** Hardware verification on the Nexys A7-100T board, final project report compilation, and demonstration video recording |
 ```[cite: 31]
 
-*(หมายเหตุ: ตรวจสอบให้แน่ใจว่าก่อนหน้าหัวข้อ `## Team Members` ไม่ได้เปิด ```` ``` ```` ค้างไว้ เพื่อให้นำเสนอเป็นตารางสวยงามเหมือนในรูปครับ)*
-
