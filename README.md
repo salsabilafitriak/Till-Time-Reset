@@ -18,9 +18,10 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 
 ## Gameplay Overview
 
-1. **Prologue & Branching Dialogue (`scene_id = 0, 2, 4, 5, 6`):**
-   - Opens with a cherry-tree cutscene and custom 170×230 pixel character portraits with an 8×8 bitmap dialogue overlay.
-   - Features interactive story choices between stages using hardware slide switches (`SW[0]`, `SW[1]`, and `SW[2]`).
+1. **Title Screen, Cutscenes & Ending Sequence:**
+   - Uses dedicated artwork ROMs (`art_rom` and `scene_img_rom` with `title_art.mem` and `s1.mem`–`s6.mem`) alongside 170×230 character portraits and an 8×8 bitmap dialogue overlay to display the title screen (`scene_id = 0`) and story scenes between stages (`scene_id = 1` to `5`).
+   - Features interactive story choices between stages controlled via hardware slide switches (`SW[0]`, `SW[1]`, and `SW[2]`).
+   - Concludes with a three-phase ending sequence (`scene_id = 6`) that finishes on a black screen displaying a large **"THE END"** banner.
 
 2. **Time-Loop Puzzle Stages (`Levels 1–3` on a `20 × 13` Grid):**
    - Each puzzle round gives the player **60 seconds** (100 game ticks) to reach the goal tile (`G`).
@@ -30,9 +31,10 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
      - **Level 2 (Diamond):** Introduces Switch `B` and Door `b`.
      - **Level 3 (Rescue):** Requires holding both `A` and `B` simultaneously to open dual-switch Door `c`.
 
-3. **Final Boss Arena (`game_state = 2`, `map_level = 3`):**
+3. **Final Boss Arena:**
    - After clearing Level 3 and the pre-boss cutscene, the game transitions into an open arena against the Glitch Monster.
    - The player must dodge incoming hazards while moving within close range (`px` within `bx ± 1`, `py` at `by` or `by + 1`) and toggling `SW[15]` to deliver *"Bold Confession"* strikes until Boss HP reaches zero.
+   - As visual feedback, the boss flashes white **only** when a close-range strike actually connects and reduces Boss HP inside the boss arena—not on every `SW[15]` press.
 
 ---
 
@@ -57,15 +59,16 @@ Developed for **CPE222 Digital Electronics and Logic Design**, Department of Com
 | :--- | :--- | :--- |
 | **Directional Buttons** | `BTNU`, `BTND`, `BTNL`, `BTNR` | Move player Up, Down, Left, or Right (1 tile per tick) |
 | **Center Button** | `BTNC` | End current 60-second puzzle round early and spawn a replay ghost |
-| **Start / Advance Switch** | `SW[0]` | Start/skip title screen and advance standard dialogue lines (masked during choices), Confirm chosen dialogue option|
+| **Start / Advance Switch** | `SW[0]` | Start/skip title screen and advance standard dialogue lines (masked during choices) |
 | **Choice Toggle Switch** | `SW[1]` | Toggle between Choice 1 and Choice 2 during choice dialogue prompts |
+| **Choice Confirm Switch** | `SW[2]` | Confirm chosen dialogue option and advance to the next line |
 | **Reset Switch** | `SW[4]` | Reset the current puzzle level (clears ghosts) or restart the boss battle |
 | **Slow-Motion Switch** | `SW[7]` | Engage slow-motion mode (changes frames-per-tick divisor `fpt` from `24` to `56`) |
 | **Attack Switch** | `SW[15]` | Deliver a close-range *"Bold Confession"* strike during the boss fight |
 | **System Reset** | `CPU_RESETN` | Active-low global reset back to the Title/Intro screen |
 
 ### On-Board Peripherals
-- **VGA Output (`VGA_R[3:0]`, `VGA_G[3:0]`, `VGA_B[3:0]`, `VGA_HS`, `VGA_VS`):** Drives a 12-bit R-2R resistor-ladder DAC for `640 × 480 @ 60 Hz` video (`20 × 15` grid of `32 × 32` px tiles, with a 64 px top HUD bar).
+- **VGA Output (`VGA_R[3:0]`, `VGA_G[3:0]`, `VGA_B[3:0]`, `VGA_HS`, `VGA_VS`):** Drives a 12-bit R-2R resistor-ladder DAC for `640 × 480 @ 60 Hz` video featuring a top HUD status bar and a `20 × 13` playable tile grid.
 - **8-Digit 7-Segment Display (`CA–CG`, `AN[7:0]`):** Displays the live `60` to `00` second round countdown in puzzle stages and remaining Boss HP (`b` + HP value) during the boss fight.
 - **Audio & Microphone (`AUD_PWM`, `MIC_CLK`, `LED[15]`):** Outputs a 16-note looping chiptune melody (faster tempo in boss mode) plus button SFX, and lights `LED[15]` upon detecting ambient sound via the PDM microphone.
 
@@ -82,9 +85,11 @@ Till-Time-Reset/
 │   ├── boss_core.v            # Final boss patrol movement, hazard logic, and close-range strike detection
 │   ├── echo_level_rom.v       # Combinational ASCII map layouts (20x13) for Levels 1–3 and Boss Arena
 │   ├── echo_level_info.v      # Start, switch, door, and goal coordinates per stage
-│   ├── echo_render.v          # Real-time pixel priority renderer (UI/Text > Player > Ghosts > Boss > Items/Walls > Floor)
+│   ├── echo_render.v          # Real-time pixel renderer: draws Title/Story/Outro scenes, Game Over card, top HUD (y < 72),
+│   │                          # and playfield layers back-to-front (Floor/Wall → Goal/Buttons/Lasers/Doors → Enemy Heart → Ghosts → Player → Boss)
 │   ├── text_overlay.v         # 8x8 bitmap font renderer for dialogue boxes and banners
 │   ├── art_rom.v              # Intro cherry-tree background ROM (introfix.mem)
+│   ├── scene_img_rom.v        # Title, story, and ending scene artwork ROM (title_art.mem, s1.mem–s6.mem)
 │   ├── portrait_rom.v         # Heroine expression portraits ROM (170x230 px)
 │   ├── sprite_rom.v           # 4-frame 32x32 player sprite ROM (reused for ghosts via rotated RGB channels)
 │   ├── boss_rom.v             # 96x64 (3x2 tile) Glitch Monster boss sprite ROM
