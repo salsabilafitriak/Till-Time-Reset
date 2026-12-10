@@ -36,6 +36,8 @@ module text_overlay #(
             8'd57 : case (row) 3'd0: font_row=8'h78; 3'd1: font_row=8'hCC; 3'd2: font_row=8'hCC; 3'd3: font_row=8'h7C; 3'd4: font_row=8'h0C; 3'd5: font_row=8'h18; 3'd6: font_row=8'h70; default: font_row=8'h00; endcase // '9'
             8'd58 : case (row) 3'd0: font_row=8'h00; 3'd1: font_row=8'h30; 3'd2: font_row=8'h30; 3'd3: font_row=8'h00; 3'd4: font_row=8'h00; 3'd5: font_row=8'h30; 3'd6: font_row=8'h30; default: font_row=8'h00; endcase // ':'
             8'd59 : case (row) 3'd0: font_row=8'h00; 3'd1: font_row=8'h30; 3'd2: font_row=8'h30; 3'd3: font_row=8'h00; 3'd4: font_row=8'h00; 3'd5: font_row=8'h30; 3'd6: font_row=8'h30; default: font_row=8'h60; endcase // ';'
+            8'd60 : case (row) 3'd0: font_row=8'h0C; 3'd1: font_row=8'h18; 3'd2: font_row=8'h30; 3'd3: font_row=8'h60; 3'd4: font_row=8'h30; 3'd5: font_row=8'h18; 3'd6: font_row=8'h0C; default: font_row=8'h00; endcase // '<'
+            8'd62 : case (row) 3'd0: font_row=8'h60; 3'd1: font_row=8'h30; 3'd2: font_row=8'h18; 3'd3: font_row=8'h0C; 3'd4: font_row=8'h18; 3'd5: font_row=8'h30; 3'd6: font_row=8'h60; default: font_row=8'h00; endcase // '>'
             8'd63 : case (row) 3'd0: font_row=8'h78; 3'd1: font_row=8'hCC; 3'd2: font_row=8'h0C; 3'd3: font_row=8'h18; 3'd4: font_row=8'h30; 3'd5: font_row=8'h00; 3'd6: font_row=8'h30; default: font_row=8'h00; endcase // '?'
             8'd65 : case (row) 3'd0: font_row=8'h30; 3'd1: font_row=8'h78; 3'd2: font_row=8'hCC; 3'd3: font_row=8'hCC; 3'd4: font_row=8'hFC; 3'd5: font_row=8'hCC; 3'd6: font_row=8'hCC; default: font_row=8'h00; endcase // 'A'
             8'd66 : case (row) 3'd0: font_row=8'hFC; 3'd1: font_row=8'h66; 3'd2: font_row=8'h66; 3'd3: font_row=8'h7C; 3'd4: font_row=8'h66; 3'd5: font_row=8'h66; 3'd6: font_row=8'hFC; default: font_row=8'h00; endcase // 'B'
@@ -106,9 +108,19 @@ module text_overlay #(
     wire       in_box = (x >= X0) && (x < (X0 + TEXT_W[9:0])) &&
                         (y >= Y0) && (y < (Y0 + TEXT_H[9:0]));
 
-    wire [9:0] col_q = (SCALE == 3) ? (dx / 10'd3) :
+    wire [9:0] col_q = (SCALE == 8) ? {3'b000, dx[9:3]} :
+                       (SCALE == 7) ? (dx / 10'd7) :
+                       (SCALE == 6) ? (dx / 10'd6) :
+                       (SCALE == 5) ? (dx / 10'd5) :
+                       (SCALE == 4) ? {2'b00, dx[9:2]} :
+                       (SCALE == 3) ? (dx / 10'd3) :
                        (SCALE == 2) ? {1'b0, dx[9:1]} : dx;
-    wire [9:0] row_q = (SCALE == 3) ? (dy / 10'd3) :
+    wire [9:0] row_q = (SCALE == 8) ? {3'b000, dy[9:3]} :
+                       (SCALE == 7) ? (dy / 10'd7) :
+                       (SCALE == 6) ? (dy / 10'd6) :
+                       (SCALE == 5) ? (dy / 10'd5) :
+                       (SCALE == 4) ? {2'b00, dy[9:2]} :
+                       (SCALE == 3) ? (dy / 10'd3) :
                        (SCALE == 2) ? {1'b0, dy[9:1]} : dy;
 
     wire [2:0] col = col_q[2:0];
